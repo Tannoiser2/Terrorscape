@@ -28,3 +28,7 @@ pointing/emulate_mouse_from_touch=true
 
 textures/canvas_textures/default_texture_filter=1
 anti_aliasing/quality/msaa_3d=2
+
+[autoload]
+
+ToccoTesto="*res://scripts/tocco_testo.gd"
