@@ -24,7 +24,8 @@ var _yaw := 0.0
 var _pitch := -60.0
 var _dist := 15.5
 var _trascina := false
-var _tocchi := {}
+## Gesti con le dita (iPad): due dita pizzicano, ruotano e inclinano; tocco semplice = clic.
+var tocco := ToccoMappa.new()
 var _tex_cache := {}
 var fantasmi := {}        # per il Killer: ultime posizioni note dei Sopravvissuti {i: {luogo, turno}}
 var luce_k: OmniLight3D
@@ -175,6 +176,19 @@ func _aggiorna_camera() -> void:
 	cam.h_offset = 0.9
 
 func _unhandled_input(ev: InputEvent) -> void:
+	var g := tocco.evento(ev)
+	if not g.is_empty():
+		# la plancia non si sposta (resta centrata): un dito tocca, due dita pizzicano, girano e inclinano
+		if g["clic"]:
+			_clic(g["centro"])
+		_dist = clampf(_dist / g["zoom"], 7.0, 26.0)
+		_yaw += rad_to_deg(g["ruota"])                                   # gira nello stesso verso delle dita
+		_pitch = clampf(_pitch - g["inclina"] * 0.23, -88.0, -18.0)      # dita che salgono: vista più radente
+		_aggiorna_camera()
+		return
+	# gli eventi del mouse simulati dal tocco sono già gestiti sopra
+	if ToccoMappa.mouse_finto(ev):
+		return
 	if ev is InputEventMouseButton:
 		if ev.button_index == MOUSE_BUTTON_WHEEL_UP and ev.pressed:
 			_dist = clampf(_dist - 1.0, 7.0, 26.0)
@@ -189,16 +203,6 @@ func _unhandled_input(ev: InputEvent) -> void:
 	elif ev is InputEventMouseMotion and _trascina:
 		_yaw -= ev.relative.x * 0.3
 		_pitch = clampf(_pitch - ev.relative.y * 0.3, -88.0, -18.0)
-		_aggiorna_camera()
-	elif ev is InputEventScreenTouch:
-		if ev.pressed:
-			_tocchi[ev.index] = ev.position
-		else:
-			_tocchi.erase(ev.index)
-	elif ev is InputEventScreenDrag and _tocchi.size() >= 2:
-		_tocchi[ev.index] = ev.position
-		_yaw -= ev.relative.x * 0.15
-		_pitch = clampf(_pitch - ev.relative.y * 0.15, -88.0, -18.0)
 		_aggiorna_camera()
 	elif ev is InputEventMagnifyGesture:
 		_dist = clampf(_dist / ev.factor, 7.0, 26.0)
